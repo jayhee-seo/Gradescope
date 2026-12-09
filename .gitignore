@@ -1,0 +1,8 @@
+# Never commit secrets or local env
+.env
+*.json
+!/*.example.json
+__pycache__/
+*.pyc
+.venv/
+venv/

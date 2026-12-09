@@ -1,0 +1,37 @@
+name: Sync Gradescope to Google Calendar
+
+on:
+  # Triggered every 30 min by an external clock (cron-job.org, set up by the setup page) via the GitHub
+  # API, plus the manual "Run workflow" button. GitHub's own schedule: cron was
+  # removed because it's unreliable for private repos — see README.
+  workflow_dispatch: {}
+
+concurrency:
+  group: gradescope-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Run sync
+        env:
+          GRADESCOPE_EMAIL: ${{ secrets.GRADESCOPE_EMAIL }}
+          GRADESCOPE_PASSWORD: ${{ secrets.GRADESCOPE_PASSWORD }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          CALENDAR_ID: ${{ secrets.CALENDAR_ID }}
+          # Repo variables, set by the setup page (or Settings → Secrets and
+          # variables → Actions → Variables). Comma-separated; empty = sync all.
+          GRADESCOPE_EXCLUDE_COURSES: ${{ vars.GRADESCOPE_EXCLUDE_COURSES }}
+          GRADESCOPE_EXCLUDE_ASSIGNMENTS: ${{ vars.GRADESCOPE_EXCLUDE_ASSIGNMENTS }}
+        run: python sync.py
